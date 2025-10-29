@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crucigrama Interactivo - Ecosistemas</title>
+<style>
+  body {
+    font-family: 'Comic Sans MS', sans-serif;
+    background: linear-gradient(to right, #a8e063, #56ab2f);
+    color: #222;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    background-color: rgba(255,255,255,0.85);
+    padding: 10px;
+    border-radius: 10px;
+  }
+
+  .crucigrama {
+    display: grid;
+    grid-template-columns: repeat(10, 40px);
+    grid-gap: 2px;
+    justify-content: center;
+    margin-top: 20px;
+  }
+
+  .casilla {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #555;
+    background: #fff;
+    font-size: 18px;
+    text-transform: uppercase;
+    text-align: center;
+    line-height: 40px;
+    font-weight: bold;
+  }
+
+  .vacia {
+    background: #d7f0c2;
+  }
+
+  .pistas {
+    width: 80%;
+    margin: 20px auto;
+    background: rgba(255,255,255,0.8);
+    padding: 15px;
+    border-radius: 15px;
+  }
+
+  .retro {
+    margin-top: 15px;
+    font-weight: bold;
+  }
+
+  .badge {
+    display: inline-block;
+    background-color: gold;
+    color: #333;
+    padding: 8px 12px;
+    border-radius: 12px;
+    margin-top: 10px;
+    font-weight: bold;
+  }
+
+  .correcto { color: green; }
+  .incorrecto { color: red; }
+
+  input[type="text"] {
+    width: 100px;
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  button {
+    background: #4CAF50;
+    border: none;
+    color: white;
+    padding: 8px 15px;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    margin-left: 5px;
+  }
+
+  button:hover {
+    background: #45a049;
+  }
+</style>
+</head>
+<body>
+
+<h1>🌿 Crucigrama Interactivo de los Ecosistemas</h1>
+<p>Escribe las respuestas correctas. Si aciertas, ¡aparecerán en el tablero!</p>
+
+<div class="crucigrama" id="tablero"></div>
+
+<div class="pistas" id="pistas"></div>
+
+<div class="retro" id="retro"></div>
+
+<div id="badge"></div>
+
+<script>
+const palabras = [
+  {palabra:"AGUA", pista:"Factor abiótico líquido esencial para la vida", nivel:"fácil", fila:0, col:0, orient:"H"},
+  {palabra:"SOL", pista:"Fuente principal de energía en los ecosistemas", nivel:"fácil", fila:2, col:0, orient:"H"},
+  {palabra:"AIRE", pista:"Elemento gaseoso vital para la respiración", nivel:"fácil", fila:4, col:0, orient:"H"},
+  {palabra:"SUELO", pista:"Lugar donde viven muchos organismos terrestres", nivel:"fácil", fila:6, col:0, orient:"H"},
+  {palabra:"PLANTA", pista:"Organismo autótrofo que realiza fotosíntesis", nivel:"fácil", fila:8, col:0, orient:"H"},
+  {palabra:"ANIMAL", pista:"Ser vivo que depende de otros para alimentarse", nivel:"medio", fila:0, col:5, orient:"V"},
+  {palabra:"DESIERTO", pista:"Ecosistema con escasez de agua y altas temperaturas", nivel:"medio", fila:1, col:7, orient:"V"},
+  {palabra:"BOSQUE", pista:"Ecosistema con gran cantidad de árboles", nivel:"medio", fila:3, col:9, orient:"V"},
+  {palabra:"OCÉANO", pista:"Ecosistema acuático de agua salada", nivel:"medio", fila:2, col:3, orient:"V"},
+  {palabra:"ENERGÍA", pista:"Fluye en los ecosistemas a través de las cadenas alimentarias", nivel:"medio", fila:5, col:2, orient:"V"},
+  {palabra:"PRODUCTOR", pista:"Organismo que fabrica su propio alimento", nivel:"difícil", fila:0, col:1, orient:"V"},
+  {palabra:"CONSUMIDOR", pista:"Organismo que se alimenta de otros", nivel:"difícil", fila:0, col:4, orient:"V"},
+  {palabra:"DESCOMPONEDOR", pista:"Transforma materia orgánica en nutrientes", nivel:"difícil", fila:1, col:8, orient:"H"},
+  {palabra:"BIÓTICO", pista:"Conjunto de factores vivos del ecosistema", nivel:"difícil", fila:7, col:2, orient:"H"},
+  {palabra:"ABIÓTICO", pista:"Conjunto de factores no vivos del ecosistema", nivel:"difícil", fila:9, col:1, orient:"H"}
+];
+
+const tablero = document.getElementById("tablero");
+const pistasDiv = document.getElementById("pistas");
+const retroDiv = document.getElementById("retro");
+const badgeDiv = document.getElementById("badge");
+
+const filas = 10, columnas = 10;
+const celdas = [];
+
+// Crear tablero vacío
+for(let i=0; i<filas; i++){
+  for(let j=0; j<columnas; j++){
+    const cell = document.createElement("div");
+    cell.classList.add("casilla", "vacia");
+    tablero.appendChild(cell);
+    celdas.push(cell);
+  }
+}
+
+// Mostrar las pistas con campos de respuesta
+let aciertos = 0;
+pistasDiv.innerHTML = "<h3>🧩 Pistas:</h3>";
+palabras.forEach((item, i) => {
+  const div = document.createElement("div");
+  div.innerHTML = `${i+1}. ${item.pista}<br>
+  <input type="text" id="respuesta${i}" maxlength="${item.palabra.length}">
+  <button onclick="verificar(${i})">Responder</button>`;
+  pistasDiv.appendChild(div);
+});
+
+// Verificar respuesta y colocar en el crucigrama
+function verificar(i){
+  const input = document.getElementById(`respuesta${i}`);
+  const respuesta = input.value.toUpperCase();
+  const correcta = palabras[i].palabra.toUpperCase();
+
+  if(respuesta === correcta){
+    retroDiv.innerHTML = `<span class='correcto'>✅ ¡Correcto! ${correcta} se agregó al crucigrama.</span>`;
+    input.disabled = true;
+    colocarPalabra(palabras[i]);
+    aciertos++;
+    mostrarBadge();
+  } else {
+    retroDiv.innerHTML = `<span class='incorrecto'>❌ No es correcto. Pista: ${palabras[i].pista}</span>`;
+  }
+}
+
+// Función para colocar palabra en el tablero
+function colocarPalabra(p){
+  const start = p.fila * columnas + p.col;
+  for(let k=0; k<p.palabra.length; k++){
+    let index;
+    if(p.orient === "H"){
+      index = start + k;
+    } else {
+      index = start + (k * columnas);
+    }
+    if(index < celdas.length){
+      celdas[index].textContent = p.palabra[k];
+      celdas[index].style.background = "#b4ecb4";
+    }
+  }
+}
+
+// Mostrar insignias
+function mostrarBadge(){
+  let badge = "";
+  if(aciertos === 5) badge = "🌱 <span class='badge'>Explorador de la Naturaleza</span>";
+  if(aciertos === 10) badge = "🦋 <span class='badge'>Conocedor de Ecosistemas</span>";
+  if(aciertos === 15) badge = "🏆 <span class='badge'>Maestro del Medio Ambiente</span>";
+  badgeDiv.innerHTML = badge;
+}
+</script>
+
+</body>
+</html>
